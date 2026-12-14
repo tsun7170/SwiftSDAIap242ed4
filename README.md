@@ -44,3 +44,57 @@ The modification also includes added missing function definitions from:
 ## Development environment
 * Xcode version 26.4
 * macOS Tahoe 26.3.1(a)
+
+
+## EXPRESS-to-Swift Mapping Example
+
+`exp2swift` translates ISO 10303-242:2025 EXPRESS definitions into strongly typed Swift declarations scoped under `AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF` and backed by `SwiftSDAIcore`.
+
+Because EXPRESS supports multiple inheritance and complex entity instantiation, each `ENTITY` is generated as a `final class` (`e<ENTITY_NAME>`) paired with a `PartialEntity` for value-comparison semantics, explicit supertype delegation (`super_e*`), typed subtype casting (`sub_e*`), persistent references (`PRef`), and `SDAIDictionarySchema` metadata.
+
+### EXPRESS Source (`ap242ed4_mim_lf_TY.exp`)
+
+```express
+ENTITY product;
+    id                  : identifier;
+    name                : label;
+    description         : OPTIONAL text;
+    frame_of_reference  : SET [1 : ?] OF product_context;
+END_ENTITY;
+
+ENTITY product_context
+  SUBTYPE OF ( application_context_element );
+    discipline_type  : label;
+END_ENTITY;
+```
+
+### Generated Swift Usage
+
+```swift
+import SwiftSDAIcore
+import SwiftSDAIap242ed4
+
+typealias AP242 = AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF
+
+func inspectProduct(_ product: AP242.ePRODUCT) {
+    // Access strongly typed EXPLICIT attributes (tIDENTIFIER, tLABEL, tTEXT?)
+    print("Product [\(product.ID)] \(product.NAME)")
+    if let description = product.DESCRIPTION {
+        print("Description:", description)
+    }
+
+    // Traverse SET [1:?] OF product_context via persistent references (PRef)
+    for contextRef in product.FRAME_OF_REFERENCE {
+        if let context = contextRef.eval {
+            // Access both direct attributes (DISCIPLINE_TYPE) and inherited
+            // supertype attributes (NAME via super_eAPPLICATION_CONTEXT_ELEMENT)
+            print("Context:", context.NAME, "Discipline:", context.DISCIPLINE_TYPE)
+
+            // Safely downcast along the EXPRESS subtype hierarchy
+            if let mechanical = context.sub_eMECHANICAL_CONTEXT {
+                print("Mechanical context:", mechanical)
+            }
+        }
+    }
+}
+```
