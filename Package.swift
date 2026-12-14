@@ -17,7 +17,7 @@ let package = Package(
         ),
     ],
     dependencies: [
-      .package(url: "https://github.com/tsun7170/SwiftSDAIcore", from: "2.2.0"),
+      .package(url: "https://github.com/tsun7170/SwiftSDAIcore", from: "2.3.0"),
 
     ],
     targets: [
